@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>그저그런 레전드 대만 여행 🇹🇼</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Leaflet.js CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .leaflet-container { font-family: inherit; z-index: 10; }
+    .custom-marker {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 9999px; border: 2.5px solid #fff;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.28);
+      font-size: 14px; color: #fff;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex justify-center">
+
+  <!-- Mobile App Shell -->
+  <div class="w-full max-w-md bg-slate-50 min-h-screen shadow-2xl relative flex flex-col pb-24">
+
+    <!-- Hero Header Banner -->
+    <header class="p-3 pb-0">
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-orange-500 via-orange-600 to-teal-700 text-white p-5 shadow-lg">
+        <!-- Top Row: Badge + Weather + Info Button -->
+        <div class="flex items-start justify-between gap-2 mb-2.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-[11px] font-semibold">
+              4박 5일 · 4인 동행
+            </span>
+            <span id="weather-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-black/20 backdrop-blur-sm text-[11px] font-medium">
+              🌤️ 타이베이 약 16~20°C · 일몰 17:20
+            </span>
+          </div>
+          <button onclick="switchTab('info')" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center shrink-0 transition" aria-label="기본정보 보기">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </button>
+        </div>
+
+        <h1 class="text-2xl font-extrabold tracking-tight leading-tight">
+          그저그런 레전드 대만 여행 🇹🇼
+        </h1>
+        <p class="text-xs text-white/90 mt-1 font-medium">
+          2027.01.08(금) 09:45 도착 ~ 01.12(화) 18:10 출발
+        </p>
+
+        <!-- Hotel Card inside Header -->
+        <div class="mt-4 bg-white rounded-2xl p-3 flex items-center justify-between gap-2 shadow-sm text-slate-900">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-teal-50 flex items-center justify-center text-lg shrink-0">🏨</div>
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate">丰居旅店微風館 (VIA Hotel Breeze)</div>
+              <div class="text-[11px] text-slate-500 truncate">新北市三重區三和路四段111-31號</div>
+            </div>
+          </div>
+          <button onclick="copyText('新北市三重區三和路四段111-31號', '숙소 Uber 주소가 복사되었습니다!')" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-[11px] font-bold shrink-0 transition">
+            📋 Uber 복사
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Tab Views -->
+    <main class="flex-1 px-3 pt-3">
+
+      <!-- 1. TIMELINE TAB -->
+      <section id="tab-timeline" class="space-y-3">
+        <!-- Day Selector Pills -->
+        <div id="day-pills" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+        <!-- Selected Day Summary Card -->
+        <div id="day-summary-card" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100"></div>
+
+        <!-- Timeline Cards Container -->
+        <div id="timeline-list" class="space-y-3"></div>
+      </section>
+
+      <!-- 2. MAP TAB -->
+      <section id="tab-map" class="hidden space-y-3">
+        <!-- Day Filter -->
+        <div id="map-day-pills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+        <!-- Category Filter -->
+        <div id="map-cat-pills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+        <!-- Map Card -->
+        <div class="bg-white rounded-2xl p-2 shadow-sm border border-slate-100 space-y-2">
+          <div class="relative">
+            <div id="leaflet-map" class="w-full h-80 rounded-xl overflow-hidden bg-slate-200"></div>
+            <button onclick="locateUser()" class="absolute bottom-3 right-3 z-[20] bg-white/95 hover:bg-white active:scale-95 text-slate-800 px-3 py-2 rounded-xl shadow-md border border-slate-200 text-[11px] font-bold flex items-center gap-1 transition" aria-label="내 위치 찾기">
+              <span>📍</span><span>내 위치</span>
+            </button>
+          </div>
+          <!-- Legend -->
+          <div class="flex flex-wrap items-center justify-between gap-2 px-1.5 py-1 text-[11px] font-medium text-slate-600">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>관광지</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>음식점</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-pink-500"></span>디저트·카페</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>쇼핑·숙소</span>
+          </div>
+          <!-- Google Maps Multi-stop Route Button -->
+          <div id="map-route-btn-wrap" class="px-1 pb-1"></div>
+        </div>
+
+        <!-- Tip Banner (Fixed wrapping) -->
+        <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-slate-100 shadow-sm flex items-start gap-2 text-xs text-slate-600 leading-relaxed">
+          <span class="text-sm shrink-0">💡</span>
+          <span>특정 날짜(1~5일차)를 누르면 이동 경로 선과 <strong>구글 맵 전체 경로 버튼</strong>이 나타나요!</span>
+        </div>
+
+        <!-- Synchronized Place List -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-bold text-slate-800">선택된 장소 목록</h2>
+            <span id="map-place-count" class="text-[11px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full">0곳</span>
+          </div>
+          <div id="map-place-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- 3. CHECKLIST TAB -->
+      <section id="tab-checklist" class="hidden space-y-3">
+        <!-- Overall Progress Card -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">먹거리 · 쇼핑 체크리스트</h2>
+              <p class="text-[11px] text-slate-500 mt-0.5">편의점·야시장 항목의 📸 사진 버튼을 눌러보세요!</p>
+            </div>
+            <span id="checklist-total-pct" class="text-lg font-extrabold text-teal-600">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="checklist-total-bar" class="h-full bg-gradient-to-r from-teal-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Checklist Categories Container -->
+        <div id="checklist-container" class="space-y-3"></div>
+
+        <!-- Reset Button -->
+        <div class="pt-2 pb-4 text-center">
+          <button onclick="resetChecklist()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition">
+            🔄 체크리스트 기본값 복원
+          </button>
+        </div>
+      </section>
+
+      <!-- 4. BASIC INFO TAB -->
+      <section id="tab-info" class="hidden space-y-3">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-slate-900">💱 적용 환율 기준</h2>
+            <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-bold">1 TWD ≈ 42원</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            앱 내 모든 TWD 금액 옆에 <strong>1 TWD ≈ 42원</strong> 기준으로 자동 환산된 원화(KRW) 금액이 함께 표시됩니다.
+          </p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+          <h2 class="text-sm font-extrabold text-slate-900">🏨 숙소 정보</h2>
+          <div class="text-xs text-slate-700 space-y-1">
+            <p class="font-bold">丰居旅店微風館 (VIA Hotel Breeze)</p>
+            <p class="text-slate-500">新北市三重區三和路四段111-31號</p>
+            <p class="text-slate-500">체크인 15:00 / 체크아웃 12:00 (MRT 산허중학교역 인근)</p>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button onclick="copyText('新北市三重區三和路四段111-31號', '숙소 Uber 주소가 복사되었습니다!')" class="flex-1 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">📋 Uber 주소 복사</button>
+            <a href="https://www.google.com/maps/search/?api=1&query=VIA+Hotel+Breeze+Sanchong" target="_blank" class="flex-1 py-2 rounded-xl bg-teal-50 text-teal-700 text-xs font-bold text-center">🗺️ 구글 맵 열기</a>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2">
+          <h2 class="text-sm font-extrabold text-slate-900">✈️ 항공 & 이동 꿀팁</h2>
+          <ul class="text-xs text-slate-600 space-y-1.5 list-disc list-inside leading-relaxed">
+            <li><strong>입국:</strong> 2027.01.08(금) 09:45 타오위안 공항 도착</li>
+            <li><strong>출국:</strong> 2027.01.12(화) 18:10 타오위안 공항 출발</li>
+            <li><strong>4인 이동:</strong> Uber XL 또는 일반 택시 1대 나눠 타기(1/4)가 지하철만큼 저렴하고 훨씬 편해요!</li>
+            <li><strong>예약 필수:</strong> 예스진지 투어(일요일), 타이베이 101, 키키레스토랑은 사전 예약 추천.</li>
+          </ul>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 pt-2 pb-2 safe-bottom z-40">
+      <div class="grid grid-cols-4 gap-1">
+        <button data-tab="timeline" onclick="switchTab('timeline')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-teal-600 bg-teal-50 transition">
+          <span class="text-lg leading-none">🗓️</span>
+          <span class="text-[11px] font-bold mt-1">일정</span>
+        </button>
+        <button data-tab="map" onclick="switchTab('map')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-500 hover:bg-slate-50 transition">
+          <span class="text-lg leading-none">🗺️</span>
+          <span class="text-[11px] font-semibold mt-1">지도</span>
+        </button>
+        <button data-tab="checklist" onclick="switchTab('checklist')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-500 hover:bg-slate-50 transition">
+          <span class="text-lg leading-none">✅</span>
+          <span class="text-[11px] font-semibold mt-1">체크리스트</span>
+        </button>
+        <button data-tab="info" onclick="switchTab('info')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-500 hover:bg-slate-50 transition">
+          <span class="text-lg leading-none">ℹ️</span>
+          <span class="text-[11px] font-semibold mt-1">기본정보</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <!-- Detail & Memo Bottom-Sheet Modal -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden">
+    <div onclick="closeDetailModal()" class="absolute inset-0 bg-black/45 backdrop-blur-[2px]"></div>
+    <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white rounded-t-3xl p-5 max-h-[85vh] overflow-y-auto shadow-2xl">
+      <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3"></div>
+      <div class="flex items-start justify-between gap-2 mb-3">
+        <div>
+          <span id="detail-modal-time" class="text-[11px] font-bold text-teal-600 bg-teal-50 px-2 py-0.5 rounded-full"></span>
+          <h3 id="detail-modal-title" class="text-base font-extrabold text-slate-900 mt-1"></h3>
+        </div>
+        <button onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold text-sm shrink-0">✕</button>
+      </div>
+      <div id="detail-modal-body" class="space-y-3 text-xs text-slate-700"></div>
+      <!-- Booking Links -->
+      <div id="detail-modal-booking" class="hidden mt-4 pt-3 border-t border-slate-100 space-y-2"></div>
+      <!-- Memo Section -->
+      <div class="mt-4 pt-3 border-t border-slate-100 space-y-2">
+        <label for="detail-memo-input" class="block text-xs font-bold text-slate-800">📝 나만의 메모</label>
+        <textarea id="detail-memo-input" rows="3" placeholder="예약 번호, 챙길 것, 주문할 메뉴 등을 적어두세요!" class="w-full rounded-xl border border-slate-200 p-3 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+        <div class="flex gap-2">
+          <button onclick="saveDetailMemo()" class="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition">💾 메모 저장</button>
+          <button onclick="closeDetailModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">닫기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo / Item Guide Modal (CVS, Shilin, Ningxia) -->
+  <div id="photo-modal" class="fixed inset-0 z-50 hidden">
+    <div onclick="closePhotoModal()" class="absolute inset-0 bg-black/45 backdrop-blur-[2px]"></div>
+    <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white rounded-t-3xl p-5 shadow-2xl">
+      <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3"></div>
+      <div class="flex items-start justify-between gap-2 mb-3">
+        <div>
+          <span id="photo-modal-cat" class="text-[11px] font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full"></span>
+          <h3 id="photo-modal-title" class="text-base font-extrabold text-slate-900 mt-1"></h3>
+        </div>
+        <button onclick="closePhotoModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold text-sm shrink-0">✕</button>
+      </div>
+      <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-100 space-y-2 mb-4">
+        <div class="text-[11px] font-semibold text-slate-500">대만어 이름 (직원에게 보여주기)</div>
+        <div id="photo-modal-zh" class="text-base font-extrabold text-slate-900"></div>
+        <p id="photo-modal-tip" class="text-xs text-slate-600 leading-relaxed pt-1 border-t border-slate-200/70"></p>
+      </div>
+      <div class="flex gap-2">
+        <button id="photo-modal-copy-btn" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">📋 대만어 복사</button>
+        <a id="photo-modal-search-btn" href="#" target="_blank" class="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold text-center">🔍 구글 사진 보기</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toast-msg" class="bg-slate-900/95 text-white px-4 py-2.5 rounded-full text-xs font-semibold shadow-xl whitespace-nowrap"></div>
+  </div>
+
+  <script>
+    // ==============================
+    // 1. CONSTANTS & DATA
+    // ==============================
+    const EXCHANGE_RATE = 42; // 1 TWD ≈ 42 KRW
+    const STORAGE_KEY = 'taiwan_trip_app_v3';
+
+    function formatPrice(text) {
+      if (!text) return '';
+      return text.replace(/(\d[\d,]*)(?:\s*[~–-]\s*(\d[\d,]*))?\s*TWD/g, (match, n1, n2) => {
+        const v1 = parseInt(n1.replace(/,/g, ''), 10);
+        if (n2) {
+          const v2 = parseInt(n2.replace(/,/g, ''), 10);
+          return `${match} <span class="text-teal-700 font-semibold">(≈${(v1 * EXCHANGE_RATE).toLocaleString()}~${(v2 * EXCHANGE_RATE).toLocaleString()}원)</span>`;
+        }
+        return `${match} <span class="text-teal-700 font-semibold">(≈${(v1 * EXCHANGE_RATE).toLocaleString()}원)</span>`;
+      });
+    }
+
+    const TRIP_DAYS = [
+      {
+        day: 1,
+        label: '1일차',
+        date: '1/8 (금)',
+        theme: '입국 → 숙소 짐 보관 → 단수이 → 스린야시장',
+        totalBudget: '약 900~1,350 TWD',
+        budgetNote: '1인 기준 대만 달러(TWD) · 4인 Uber 1/4 계산',
+        items: [
+          {
+            id: 'd1-1',
+            time: '09:45~11:30',
+            title: '타오위안 공항 입국 및 숙소 이동',
+            transport: '공항 MRT/버스(1시간~1시간15분) 또는 4인 Uber/택시 직행 권장(30~40분)',
+            cost: '총 1,000~1,200 TWD / 1인 약 250~300 TWD',
+            query: 'VIA Hotel Breeze Sanchong',
+            copyAddress: '新北市三重區三和路四段111-31號',
+            details: [
+              '공항 MRT(또는 버스 1819) → 타이베이 메인역/산총역 환승 → MRT 오렌지선 산허 중학교역 하차 후 도보 (약 1시간~1시간 15분).',
+              '4인 짐 고려 시 Uber/택시 직행 권장 (약 30~40분, 총 1,000~1,200 TWD / 1인 약 250~300 TWD).',
+              '숙소 프론트에 짐 보관 (체크인 15:00 이후).'
+            ]
+          },
+          {
+            id: 'd1-2',
+            time: '12:00~13:00',
+            title: '숙소 → 단수이 이동',
+            transport: '산허 중학교역(오렌지선) → 민취안시루역 환승(레드선) → 단수이역 (약 50분)',
+            cost: '1인 약 45~50 TWD',
+            query: 'Tamsui Station New Taipei',
+            copyAddress: '捷運淡水站 新北市淡水區中正路1號',
+            details: ['MRT 오렌지선 탑승 후 민취안시루역에서 레드선(단수이 방면) 환승.']
+          },
+          {
+            id: 'd1-3',
+            time: '13:00~17:30',
+            title: '단수이 점심 · 올드타운 · 홍마오청 · 진리대학 · 소백궁',
+            transport: '도보 이동 (올드타운 → 홍마오청 약 15분)',
+            food: '대왕 카스텔라(100~150 TWD), 아게이(약 50 TWD), 철란(약 50 TWD), 위완탕(약 50 TWD)',
+            cost: '점심·간식 1인 약 250~400 TWD',
+            query: 'Fort San Domingo Tamsui',
+            copyAddress: '淡水紅毛城 新北市淡水區中正路28巷1號',
+            details: [
+              '코스: 올드타운(전통시장, 공예품) → 홍마오청(도보 15분, 네덜란드 요새/영사관) → 진리대학 → 소백궁',
+              '추천 먹거리: 대왕 카스텔라(100~150 TWD), 아게이(약 50 TWD), 철란(약 50 TWD), 위완탕(약 50 TWD)',
+              '예상 금액: 점심·간식 1인 약 250~400 TWD'
+            ]
+          },
+          {
+            id: 'd1-4',
+            time: '17:30~18:10',
+            title: '단수이 → 스린야시장 이동',
+            transport: 'MRT 레드선 단수이역 → 젠탄역(Jiantan) 하차 (약 35분)',
+            cost: '1인 약 40 TWD',
+            query: 'Jiantan Station Taipei',
+            copyAddress: '捷運劍潭站 台北市士林區中山北路五段65號',
+            details: ['*야시장 입구는 스린역보다 젠탄역(Jiantan)이 훨씬 편리합니다.']
+          },
+          {
+            id: 'd1-5',
+            time: '18:10~21:30',
+            title: '스린야시장 저녁 & 구경',
+            food: '지파이(90~100 TWD), 왕자치즈감자(90~120 TWD), 우유튀김(50 TWD), 따창바오샤오창(60~80 TWD), 대만식 굴전(80~100 TWD), 화덕만두(60 TWD), 과바오(60 TWD)',
+            cost: '저녁·간식 1인 약 300~500 TWD',
+            query: 'Shilin Night Market Taipei',
+            copyAddress: '士林夜市 台北市士林區基河路101號',
+            details: [
+              '체크리스트 탭의 🌙 스린야시장 먹거리 칸도 함께 참고하세요!',
+              '현금(잔돈) 챙기기 추천.'
+            ]
+          },
+          {
+            id: 'd1-6',
+            time: '21:30~22:00',
+            title: '숙소 복귀 (야간 Uber)',
+            transport: '스린야시장 → VIA Hotel Breeze Uber 탑승 (약 15~20분)',
+            cost: '총 200~300 TWD / 1인 약 50~75 TWD',
+            query: 'VIA Hotel Breeze Sanchong',
+            copyAddress: '新北市三重區三和路四段111-31號',
+            details: ['야간에는 4인 동행 Uber 복귀가 가장 빠르고 편합니다.']
+          }
+        ]
+      },
+      {
+        day: 2,
+        label: '2일차',
+        date: '1/9 (토)',
+        theme: '용산사 → 중정기념당 → 타이베이 101 → 키키레스토랑 → 시먼딩',
+        totalBudget: '약 1,500~2,000 TWD',
+        budgetNote: '1인 기준 대만 달러(TWD) · 4인 Uber 1/4 계산',
+        items: [
+          {
+            id: 'd2-1',
+            time: '11:00~11:40',
+            title: '숙소 출발 → 점심(Liang Xi Hao Xiyuan Branch) 이동',
+            transport: '산허 중학교역(오렌지선) → 환승 → 용산사역 (약 35~40분)',
+            cost: '1인 약 30 TWD',
+            query: 'Liang Xi Hao Xiyuan Branch Taipei',
+            copyAddress: '兩喜號 西園店 台北市萬華區西園路一段194號',
+            details: ['11:00 숙소 출발 기준.']
+          },
+          {
+            id: 'd2-2',
+            time: '11:40~13:00',
+            title: '점심 (Liang Xi Hao)',
+            food: '오징어탕(Youyu Geng), 루로우판(돼지고기 덮밥), 미펀(쌀국수)',
+            cost: '1인 약 150~250 TWD',
+            query: 'Liang Xi Hao Xiyuan Branch Taipei',
+            copyAddress: '兩喜號 西園店 台北市萬華區西園路一段194號',
+            details: ['추천 메뉴: 오징어탕(Youyu Geng), 루로우판(돼지고기 덮밥), 미펀(쌀국수).']
+          },
+          {
+            id: 'd2-3',
+            time: '13:00~13:45',
+            title: '용산사 관람',
+            transport: '식당에서 도보 약 7분 이동',
+            cost: '입장료 무료',
+            query: 'Lungshan Temple Taipei',
+            copyAddress: '艋舺龍山寺 台北市萬華區廣州街211號',
+            details: ['식당에서 도보 약 7분 이동 (입장료 무료).']
+          },
+          {
+            id: 'd2-4',
+            time: '13:45~15:00',
+            title: '중정기념당',
+            transport: '용산사역 → 중정기념당역 (약 25분)',
+            cost: '1인 약 25 TWD (입장 무료)',
+            query: 'Chiang Kai-shek Memorial Hall',
+            copyAddress: '中正紀念堂 台北市中正區中山南路21號',
+            details: ['14:00~14:15 도착 후 15:00 정각 근위병 교대식 관람.']
+          },
+          {
+            id: 'd2-5',
+            time: '15:00~17:15',
+            title: '타이베이 101 전망대 & 쇼핑/카페',
+            transport: '중정기념당역 → 타이베이 101/세계무역센터역 (약 25분)',
+            cost: '전망대 1인 약 600 TWD (교통 약 25 TWD)',
+            query: 'Taipei 101 Observatory',
+            copyAddress: '台北101觀景台 台北市信義區信義路五段7號',
+            details: ['예상 금액: 전망대 입장권 1인 약 600 TWD (사전 온라인 예매 권장).'],
+            bookingLinks: [
+              { label: '타이베이 101 공식 예매', url: 'https://stage101.taipei-101.com.tw/' },
+              { label: '클룩(Klook) 할인 예매', url: 'https://www.klook.com/ko/search/?query=taipei+101' }
+            ]
+          },
+          {
+            id: 'd2-6',
+            time: '17:15~18:45',
+            title: '키키레스토랑 저녁 식사 (대만 가정식)',
+            transport: '타이베이 101 인근 도보 3~5분 이동',
+            food: '계란두부 튀김, 파돼지고기 볶음, 매운 닭고기 볶음, 파인애플 새우',
+            cost: '4인 쉐어 기준 1인 약 400~600 TWD',
+            query: 'KiKi Restaurant Xinyi Eslite',
+            copyAddress: 'KiKi餐廳 信義誠品店 台北市信義區松高路11號',
+            details: [
+              '브레이크 타임 후 저녁 영업 시작에 맞춰 입장 권장.',
+              '추천 메뉴: 계란두부 튀김, 파돼지고기 볶음, 매운 닭고기 볶음, 파인애플 새우.'
+            ],
+            bookingLinks: [
+              { label: '키키레스토랑 예약 안내 (Inline)', url: 'https://inline.app/booking/kiki' }
+            ]
+          },
+          {
+            id: 'd2-7',
+            time: '19:00~22:00',
+            title: '시먼딩 구경 & 야식/디저트',
+            transport: 'MRT 이동 약 25~30분',
+            food: '아종면선(65~80 TWD), 행복당 흑당 버블티(80~100 TWD), 삼형매 망고빙수(200 TWD), 지파이 등',
+            cost: '1인 약 200~350 TWD (교통 약 25 TWD)',
+            query: 'Ximending Taipei',
+            copyAddress: '西門町 台北市萬華區峨眉街8-1號',
+            details: ['추천 먹거리: 아종면선(곱창국수, 약 65~80 TWD), 행복당 흑당 버블티(약 80~100 TWD), 삼형매 망고빙수(약 200 TWD), 지파이 등.']
+          },
+          {
+            id: 'd2-8',
+            time: '22:00~22:30',
+            title: '숙소 복귀 (야간 Uber)',
+            transport: '시먼딩 → VIA Hotel Breeze Uber 탑승 (약 15~20분)',
+            cost: '총 200~300 TWD / 1인 약 50~75 TWD',
+            query: 'VIA Hotel Breeze Sanchong',
+            copyAddress: '新北市三重區三和路四段111-31號',
+            details: ['야간에는 4인 동행 Uber 복귀 추천.']
+          }
+        ]
+      },
+      {
+        day: 3,
+        label: '3일차',
+        date: '1/10 (일)',
+        theme: '예스진지 (일정 보류)',
+        totalBudget: '추후 결정 예정',
+        budgetNote: '예류 · 스펀 · 진과스 · 지우펀 진행 방향 검토 중',
+        items: [
+          {
+            id: 'd3-1',
+            time: '일정 보류',
+            title: '예스진지 (예류 · 스펀 · 진과스 · 지우펀)',
+            transport: '택시 투어(11:00 숙소 픽업) 또는 대중교통(스펀+지우펀 2곳) 검토 중',
+            cost: '추후 결정 예정',
+            query: 'Jiufen Old Street',
+            copyAddress: '九份老街 新北市瑞芳區基山街',
+            details: [
+              '대상지: 예류 · 스펀 · 진과스 · 지우펀',
+              '진행 방향: 추후 결정 예정 (택시 투어로 11:00 숙소 픽업 진행할지, 대중교통으로 스펀+지우펀 2곳만 다녀올지 검토 중)'
+            ],
+            bookingLinks: [
+              { label: '클룩 예스진지 투어 보기', url: 'https://www.klook.com/ko/search/?query=예스진지' },
+              { label: '마이리얼트립 예스진지 보기', url: 'https://www.myrealtrip.com/search?q=예스진지' }
+            ]
+          }
+        ]
+      },
+      {
+        day: 4,
+        label: '4일차',
+        date: '1/11 (월)',
+        theme: '융캉제 쇼핑 & 맛집 → 까르푸 → 닝샤 야시장',
+        totalBudget: '약 500~850 TWD',
+        budgetNote: '식사·디저트·교통 기준 (쇼핑·야시장 별도)',
+        items: [
+          {
+            id: 'd4-1',
+            time: '11:00~11:30',
+            title: '숙소 출발 → 융캉제 이동',
+            transport: '산허 중학교역(오렌지선) → 동먼역(Dongmen) 환승 없이 직통 (약 30분)',
+            cost: '1인 약 30 TWD',
+            query: 'Dongmen Station Taipei',
+            copyAddress: '捷運東門站 台北市大安區信義路二段',
+            details: ['환승 없이 한 번에 이동 가능!']
+          },
+          {
+            id: 'd4-2',
+            time: '11:30~14:00',
+            title: '융캉제 누가크래커 쇼핑 & 점심',
+            food: '융캉 우육면(250~300 TWD), 스무시 망고빙수(220~250 TWD), 딘타이펑 샤오롱바오(400~600 TWD), 총좌빙(45~65 TWD)',
+            cost: '식사·디저트 1인 약 400~700 TWD (기념품 별도)',
+            query: 'Din Tai Fung Yongkang',
+            copyAddress: '鼎泰豐 新生店 台北市大安區信義路二段277號',
+            details: [
+              '쇼핑 추천: 썬메리, 미미크래커, 라뜰리에 루터스 (인기 매장은 오전~정오 전후 품절 주의).',
+              '추천 먹거리: 융캉 우육면, 스무시 망고빙수, 딘타이펑 샤오롱바오, 총좌빙.'
+            ],
+            bookingLinks: [
+              { label: '딘타이펑 공식 대기현황', url: 'https://www.dintaifung.com.tw/' }
+            ]
+          },
+          {
+            id: 'd4-3',
+            time: '14:30~17:00',
+            title: '까르푸(계림점) 쇼핑',
+            transport: '동먼역 → 시먼역(약 20분) 후 도보 약 10분',
+            cost: '1인 약 25 TWD (쇼핑 별도)',
+            query: 'Carrefour Guilin Taipei',
+            copyAddress: '家樂福 桂林店 台北市萬華區桂林路1號',
+            details: ['추천 쇼핑템: 3시 15분 밀크티, 치아더/써니힐 펑리수, 달리(Darlie) 치약, 금문 고량주, 대만 만한대찬 라면.']
+          },
+          {
+            id: 'd4-4',
+            time: '17:00~20:30',
+            title: '닝샤 야시장 저녁 & 먹거리 / (선택) 강변 농구장',
+            transport: '까르푸(계림점)에서 Uber 약 10~15분',
+            food: '타로볼(류위즈), 굴전(위엔환벤), 구운 모찌 & 모찌빙수(림진차오), 우유튀김, 오징어 튀김, 샹창 등',
+            cost: '총 200~250 TWD / 1인 약 50~65 TWD (Uber 1/4, 식비 별도)',
+            query: 'Ningxia Night Market Taipei',
+            copyAddress: '寧夏夜市 台北市大同區寧夏路',
+            details: [
+              '쇼핑 짐이 무거울 경우 까르푸에서 Uber로 숙소에 짐을 먼저 보관한 뒤 외출 추천.',
+              '추천 먹거리: 타로볼(류위즈), 굴전(위엔환벤), 구운 모찌 & 모찌빙수(림진차오), 우유튀김, 오징어 튀김, 샹창 등 (체크리스트의 닝샤 야시장 칸 참고).',
+              '(선택) 산총구 환허 남로 강변 농구장: 닝샤 야시장에서 다리 하나 건너 Uber 약 10~15분 거리.'
+            ]
+          }
+        ]
+      },
+      {
+        day: 5,
+        label: '5일차',
+        date: '1/12 (화)',
+        theme: '재방문(앵콜 데이) → 타오위안 공항 출발',
+        totalBudget: '약 550~800 TWD',
+        budgetNote: '마지막 식사·카페 및 공항 이동비 기준 (1인)',
+        items: [
+          {
+            id: 'd5-1',
+            time: '11:00',
+            title: '체크아웃 및 숙소 프론트 짐 보관 후 출발',
+            transport: 'VIA Hotel Breeze 프론트 짐 보관',
+            cost: '무료',
+            query: 'VIA Hotel Breeze Sanchong',
+            copyAddress: '新北市三重區三和路四段111-31號',
+            details: ['체크아웃 후 캐리어를 프론트에 맡기고 가볍게 출발!']
+          },
+          {
+            id: 'd5-2',
+            time: '11:00~14:00',
+            title: '선호 명소 재방문 & 마지막 점심/쇼핑',
+            transport: '시먼딩 / 타이베이 메인역 / 융캉제 중 택일 추천',
+            cost: '식사·카페 1인 약 300~500 TWD',
+            query: 'Taipei Main Station',
+            copyAddress: '台北車站 台北市中正區北平西路3號',
+            details: ['11:00 출발 기준 약 3시간 여유가 있으므로 숙소와 가까운 시먼딩/타이베이 메인역/융캉제 중 택일 추천.']
+          },
+          {
+            id: 'd5-3',
+            time: '14:00~14:30',
+            title: '숙소 복귀 및 캐리어 수령',
+            transport: 'VIA Hotel Breeze 프론트',
+            cost: '무료',
+            query: 'VIA Hotel Breeze Sanchong',
+            copyAddress: '新北市三重區三和路四段111-31號',
+            details: ['공항 이동 전 짐 수령 및 빠진 물건 확인.']
+          },
+          {
+            id: 'd5-4',
+            time: '14:30~15:45',
+            title: '숙소 → 타오위안 국제공항 이동 (18:10 출국)',
+            transport: 'Uber/택시 직행 권장(35~45분) 또는 공항 MRT 환승(1시간10~15분)',
+            cost: 'Uber 1인 약 250~300 TWD / MRT 1인 약 160~180 TWD',
+            query: 'Taoyuan International Airport',
+            copyAddress: '臺灣桃園國際機場 桃園市大園區航站南路9號',
+            details: [
+              'Uber/택시 직행 권장 (총 1,000~1,200 TWD / 1인 약 250~300 TWD).',
+              '목표: 늦어도 15:30~16:00 전 공항 도착.'
+            ]
+          }
+        ]
+      }
+    ];
+
+    const MAP_PLACES = [
+      { id: 'p-hotel', day: 0, name: '숙소: VIA Hotel Breeze', category: 'stay', lat: 25.0772, lng: 121.4836, desc: '4박 베이스캠프 (산총구)', cost: '체크인 15:00' },
+      { id: 'p-d1-1', day: 1, name: '단수이 올드타운 & 홍마오청', category: 'sight', lat: 25.1754, lng: 121.4329, desc: '노을 · 진리대학 · 소백궁', cost: '약 80 TWD' },
+      { id: 'p-d1-2', day: 1, name: '스린야시장', category: 'food', lat: 25.0879, lng: 121.5241, desc: '지파이 · 치즈감자 · 곱창국수', cost: '약 350~500 TWD' },
+      { id: 'p-d2-1', day: 2, name: '중정기념당', category: 'sight', lat: 25.0345, lng: 121.5218, desc: '근위병 교대식', cost: '무료' },
+      { id: 'p-d2-2', day: 2, name: '아종면선 (시먼딩)', category: 'food', lat: 25.0429, lng: 121.5076, desc: '곱창국수 대표 맛집', cost: '약 65 TWD' },
+      { id: 'p-d2-3', day: 2, name: '타이베이 101 전망대', category: 'sight', lat: 25.0339, lng: 121.5644, desc: '야경 명소', cost: '약 600 TWD' },
+      { id: 'p-d2-4', day: 2, name: '키키레스토랑 신이점', category: 'food', lat: 25.0394, lng: 121.5656, desc: '사천요리 · 파볶음 · 계란두부', cost: '약 500~700 TWD' },
+      { id: 'p-d3-1', day: 3, name: '예류 지질공원', category: 'sight', lat: 25.2063, lng: 121.6904, desc: '여왕머리 바위', cost: '투어 포함' },
+      { id: 'p-d3-2', day: 3, name: '스펀 기찻길', category: 'sight', lat: 25.0425, lng: 121.7766, desc: '천등 날리기 · 닭날개볶음밥', cost: '투어 포함' },
+      { id: 'p-d3-3', day: 3, name: '지우펀 올드스트리트', category: 'sight', lat: 25.1089, lng: 121.8452, desc: '홍등 야경 · 타로볼', cost: '투어 포함' },
+      { id: 'p-d4-1', day: 4, name: '딘타이펑 · 융캉제', category: 'food', lat: 25.0338, lng: 121.5315, desc: '샤오롱바오 · 망고빙수', cost: '약 450~600 TWD' },
+      { id: 'p-d4-2', day: 4, name: '까르푸 (계림점)', category: 'stay', lat: 25.0384, lng: 121.5063, desc: '밀크티 · 펑리수 · 기념품', cost: '쇼핑 별도' },
+      { id: 'p-d4-n', day: 4, name: '닝샤 야시장', category: 'food', lat: 25.0558, lng: 121.5153, desc: '타로볼 · 굴전 · 모찌빙수 로컬 야시장', cost: '약 250~400 TWD' },
+      { id: 'p-d4-3', day: 4, name: '(선택) 강변 농구장', category: 'sight', lat: 25.0604, lng: 121.4847, desc: '산총구 환허 남로 야간 농구', cost: '무료' },
+      { id: 'p-d5-1', day: 5, name: '푸항또우장', category: 'dessert', lat: 25.0442, lng: 121.5249, desc: '또우장 · 요우티아오 조식', cost: '약 100 TWD' },
+      // 추가 추천 맛집 (일정 미포함 · 지도 탭 음식점/디저트)
+      { id: 'p-rec-1', day: -1, name: '용허또우장', category: 'food', lat: 25.0254, lng: 121.5159, desc: '요우티아오+두유 조식', cost: '약 66 TWD', url: 'https://maps.app.goo.gl/NGWEEAL7nspSpNJa8' },
+      { id: 'p-rec-2', day: -1, name: '진천미', category: 'food', lat: 25.0434, lng: 121.5065, desc: '오이무침·계란두부튀김·부추꽃볶음·파인애플새우', cost: '메뉴별 약 10~340 TWD', url: 'https://maps.app.goo.gl/6XTb92tuEhse9guQ8' },
+      { id: 'p-rec-3', day: -1, name: '우유도넛 (Crispy Milk Donuts)', category: 'dessert', lat: 25.0528, lng: 121.5146, desc: '겉바속촉 우유도넛', cost: '약 40 TWD', url: 'https://maps.app.goo.gl/q1XHHNGoD2tme8iY6' },
+      { id: 'p-rec-4', day: -1, name: '행복당 (시먼딩)', category: 'dessert', lat: 25.0441, lng: 121.5072, desc: '흑당 버블티', cost: '약 120 TWD', url: 'https://maps.app.goo.gl/mGGqQzWRprowiHEr7' },
+      { id: 'p-rec-5', day: -1, name: '시먼망고빙수', category: 'dessert', lat: 25.0439, lng: 121.5056, desc: '시원한 망고빙수', cost: '약 280 TWD', url: 'https://maps.app.goo.gl/GEjTtR1GqyGMHgBT7' },
+      { id: 'p-rec-6', day: -1, name: '황지아훠궈', category: 'food', lat: 25.0423, lng: 121.5053, desc: '무한리필 훠궈', cost: '1인 약 1,100 TWD', url: 'https://maps.app.goo.gl/XwxbszQFCkETwehe9' },
+      { id: 'p-rec-7', day: -1, name: '정호계 물만두 (忠孝西路店)', category: 'food', lat: 25.0461, lng: 121.5152, desc: '새우물만두 · 짜장면', cost: '약 80~150 TWD', url: 'https://www.google.com/maps/search/?api=1&query=正豪季水餃+忠孝西路店' },
+      { id: 'p-rec-8', day: -1, name: '중청우육면', category: 'food', lat: 25.0454, lng: 121.5112, desc: '진한 국물 우육면', cost: '약 150~200 TWD', url: 'https://www.google.com/maps/search/?api=1&query=중청우육면+타이베이' },
+      { id: 'p-rec-9', day: -1, name: '황지아상창소세지', category: 'food', lat: 25.0285, lng: 121.5056, desc: '숯불 대만식 소시지', cost: '약 40 TWD', url: 'https://www.google.com/maps/search/?api=1&query=黃家香腸+타이베이' },
+      { id: 'p-rec-10', day: -1, name: '수공전 마라훠궈 (條通店)', category: 'food', lat: 25.0504, lng: 121.5256, desc: '마라 훠궈 맛집', cost: '약 600~1,000 TWD', url: 'https://www.google.com/maps/search/?api=1&query=手工殿麻辣鍋物+條通店' },
+      { id: 'p-rec-11', day: -1, name: '寶桂的店 豆腐麻糬 (두부 모찌)', category: 'dessert', lat: 25.0014, lng: 121.6152, desc: '선컹 라오제 두부 모찌 (10:00~19:00)', cost: '100 TWD대부터', url: 'https://www.google.com/maps/search/?api=1&query=寶桂的店+豆腐麻糬' },
+      { id: 'p-rec-12', day: -1, name: '아게이 원조 (淡水老牌阿給)', category: 'food', lat: 25.1726, lng: 121.4384, desc: '단수이 유부주머니·완자탕 (05:00~14:30, 월 휴무)', cost: '약 45~80 TWD', url: 'https://www.google.com/maps/search/?api=1&query=淡水老牌阿給+創始店' },
+      { id: 'p-rec-13', day: -1, name: '단두콩 (丹頂豆)', category: 'dessert', lat: 25.1718, lng: 121.4386, desc: '단수이 땅콩·흑임자 아이스크림 (11:00~18:00, 월·화 휴무)', cost: '약 80~100 TWD', url: 'https://www.google.com/maps/search/?api=1&query=丹頂豆+淡水' },
+      { id: 'p-rec-14', day: -1, name: '증미미 (蒸美味)', category: 'food', lat: 25.1714, lng: 121.4388, desc: '단수이 가성비 샤오롱바오·로컬식당 (11:00~20:30, 월 휴무)', cost: '약 100~200 TWD', url: 'https://www.google.com/maps/search/?api=1&query=蒸美味+淡水' },
+      { id: 'p-rec-15', day: -1, name: '다크팰리스 (黑殿飯店)', category: 'food', lat: 25.1695, lng: 121.4435, desc: '단수이 돼지갈비 덮밥·XO면 (11:00~20:30)', cost: '약 120~200 TWD', url: 'https://www.google.com/maps/search/?api=1&query=黑殿飯店+淡水' },
+      { id: 'p-rec-16', day: -1, name: '따콰이 스테이크 (大塊牛排)', category: 'food', lat: 25.1692, lng: 121.4442, desc: '단수이 가성비 스테이크·음료 무한리필 (11:00~22:30)', cost: '약 250~350 TWD', url: 'https://www.google.com/maps/search/?api=1&query=大塊牛排+淡水' }
+    ];
+
+    const DEFAULT_CHECKLIST = [
+      {
+        id: 'food',
+        title: '🍜 필수 먹거리 리스트',
+        items: [
+          { id: 'f-1', text: '샤오롱바오 (딘타이펑)', url: 'https://www.google.com/maps/search/?api=1&query=Din+Tai+Fung+Yongkang' },
+          { id: 'f-2', text: '곱창국수 (아종면선)', url: 'https://maps.app.goo.gl/vU7LzrengfnQ2w7H9' },
+          { id: 'f-3', text: '스무시 망고빙수', url: 'https://www.google.com/maps/search/?api=1&query=Smoothie+House+Yongkang' },
+          { id: 'f-4', text: '지파이 (얼굴만 한 닭튀김)', url: 'https://www.google.com/maps/search/?api=1&query=Shilin+Night+Market' },
+          { id: 'f-5', text: '키키레스토랑 파볶음 & 계란두부', url: 'https://www.google.com/maps/search/?api=1&query=KiKi+Restaurant+Xinyi+Eslite' },
+          { id: 'f-6', text: '스펀 닭날개볶음밥', url: 'https://www.google.com/maps/search/?api=1&query=Shifen+Old+Street' },
+          { id: 'f-7', text: '용허또우장 (요우티아오+두유 · 66 TWD)', url: 'https://maps.app.goo.gl/NGWEEAL7nspSpNJa8' },
+          { id: 'f-8', text: '진천미 (오이무침·계란두부·부추꽃·파인애플새우)', url: 'https://maps.app.goo.gl/6XTb92tuEhse9guQ8' },
+          { id: 'f-9', text: '우유도넛 (Crispy Milk Donuts · 40 TWD)', url: 'https://maps.app.goo.gl/q1XHHNGoD2tme8iY6' },
+          { id: 'f-10', text: '행복당 흑당 버블티 (120 TWD)', url: 'https://maps.app.goo.gl/mGGqQzWRprowiHEr7' },
+          { id: 'f-11', text: '시먼망고빙수 (280 TWD)', url: 'https://maps.app.goo.gl/GEjTtR1GqyGMHgBT7' },
+          { id: 'f-12', text: '황지아훠궈 (1인 1,100 TWD)', url: 'https://maps.app.goo.gl/XwxbszQFCkETwehe9' },
+          { id: 'f-13', text: '정호계 물만두 (새우물만두·짜장면)', url: 'https://www.google.com/maps/search/?api=1&query=正豪季水餃+忠孝西路店' },
+          { id: 'f-14', text: '중청우육면', url: 'https://www.google.com/maps/search/?api=1&query=중청우육면+타이베이' },
+          { id: 'f-15', text: '황지아상창소세지 (숯불 소시지)', url: 'https://www.google.com/maps/search/?api=1&query=黃家香腸+타이베이' },
+          { id: 'f-16', text: '수공전 마라훠궈 (條通店)', url: 'https://www.google.com/maps/search/?api=1&query=手工殿麻辣鍋物+條通店' },
+          { id: 'f-17', text: '寶桂的店 豆腐麻糬 (두부 모찌 · 100 TWD대~)', url: 'https://www.google.com/maps/search/?api=1&query=寶桂的店+豆腐麻糬' },
+          { id: 'f-18', text: '아게이 원조 (단수이 유부주머니·완자탕)', url: 'https://www.google.com/maps/search/?api=1&query=淡水老牌阿給+創始店' },
+          { id: 'f-19', text: '단두콩 (단수이 땅콩·흑임자 아이스크림)', url: 'https://www.google.com/maps/search/?api=1&query=丹頂豆+淡水' },
+          { id: 'f-20', text: '증미미 (단수이 가성비 샤오롱바오)', url: 'https://www.google.com/maps/search/?api=1&query=蒸美味+淡水' },
+          { id: 'f-21', text: '다크팰리스 (단수이 돼지갈비 덮밥·XO면)', url: 'https://www.google.com/maps/search/?api=1&query=黑殿飯店+淡水' },
+          { id: 'f-22', text: '따콰이 스테이크 (단수이 가성비 스테이크)', url: 'https://www.google.com/maps/search/?api=1&query=大塊牛排+淡水' }
+        ]
+      },
+      {
+        id: 'shopping',
+        title: '🛍️ 기념품 & 쇼핑템 (까르푸)',
+        items: [
+          { id: 's-1', text: '펑리수 (치아더 / 써니힐 / 일반)' },
+          { id: 's-2', text: '미미 / 라뜰리에 누가크래커' },
+          { id: 's-3', text: '3시15분 밀크티' },
+          { id: 's-4', text: '달리 치약 (흑인치약)' },
+          { id: 's-5', text: '곰돌이 방향제' }
+        ]
+      },
+      {
+        id: 'cvs',
+        title: '🏪 편의점 인기 음식',
+        items: [
+          { id: 'c-1', text: '만한대찬 마라맛', zh: '滿漢大餐 麻辣鍋牛肉麵', tip: '한국인이 가장 좋아하는 대만 컵라면! 고기 건더기가 실함.' },
+          { id: 'c-2', text: '마파두부 밥 (7-11)', zh: '極饗 四川風味麻辣豆腐飯', tip: '식당보다 맛있기로 유명! 패밀리마트보다 7-11 추천.' },
+          { id: 'c-3', text: '수박 우유', zh: '統一 西瓜牛乳', tip: '수박맛을 제대로 느낄 수 있는 달달한 우유.' },
+          { id: 'c-4', text: '차 계란 (차예단)', zh: '茶葉蛋', tip: '색이 진하고 껍질이 갈라져 간이 잘 밴 것 고르기!' },
+          { id: 'c-5', text: '18일 맥주', zh: '台灣啤酒 18天', tip: '제조 후 18일 동안만 유통되는 신선한 생맥주.' },
+          { id: 'c-6', text: '이메이 퍼프과자', zh: '義美 小泡芙', tip: '바삭+달콤, 한국 홈런볼보다 진하고 맛남!' },
+          { id: 'c-7', text: '굴전 과자', zh: '波的多 蚵仔煎洋芋片', tip: '짭조름한 굴전맛 감자칩.' },
+          { id: 'c-8', text: '알로에 요구르트', zh: '比菲多 蘆薈', tip: '알갱이가 톡톡 씹히는 상큼한 요구르트.' },
+          { id: 'c-9', text: '레이스 김 맛 감자칩', zh: '樂事 海苔洋芋片', tip: '짭짤한 김 풍미가 좋은 감자칩.' },
+          { id: 'c-10', text: '화장품병 밀크티', zh: '純萃喝 濃厚系奶茶', tip: '진하고 달콤한 대표 편의점 밀크티.' },
+          { id: 'c-11', text: '망고&패션후르츠 요거트', zh: '妍質 百香芒果優格', tip: '안에 젤리가 씹혀서 달달새콤한 요거트.' },
+          { id: 'c-12', text: '소고기 카레 (7-11)', zh: '爪哇/馥醇牛肉咖哩飯', tip: '카레 맛이 진해 현지인들에게도 인기 많은 도시락.' },
+          { id: 'c-13', text: '연수이 이면', zh: '府城鹽水風味意麵', tip: '다진 돼지고기 소스와 콩나물이 올라간 타이난 전통 국수.' },
+          { id: 'c-14', text: '참치/치즈 샌드위치', zh: '原賞 鮪魚洋芋三明治', tip: '재료가 푸짐하고 촉촉해서 아침 대용으로 딱!' },
+          { id: 'c-15', text: '에그 브륄레', zh: '統一/7-11 雞蛋布丁 烤布蕾', tip: '엄청 부드러워서 입에서 녹는 디저트! 보이면 바로 구매.' },
+          { id: 'c-16', text: '태국식 치킨 커리밥', zh: '泰式椰汁綠咖哩雞肉飯', tip: '코코넛이 들어가 부드럽고 식당 퀄리티!' },
+          { id: 'c-17', text: '한바오 우육탕면', zh: '漢寶 牛肉麵', tip: '후추 맛이 강하고 면이 얇아 후루룩 잘 들어가는 컵라면.' },
+          { id: 'c-18', text: '대만식 소시지 (진주향장)', zh: '黑橋牌 珍珠香腸', tip: '맥주·컵라면 안주로 딱! 패밀리마트가 더 맛남.' },
+          { id: 'c-19', text: '푸항또우장 라이스 볼', zh: '阜杭豆漿 經典飯糰', tip: '푸항또우장 X 7-11 콜라보! 재료가 4가지나 들어감.' },
+          { id: 'c-20', text: '마라 곤약 (빨간색)', zh: '衛龍 魔芋爽 麻辣', tip: '오징어 먹는 듯한 쫄깃한 식감! 마라 좋아하면 빨간색 강추.' },
+          { id: 'c-21', text: '레이스 스테이크 맛 감자칩', zh: '樂事 炭烤牛排洋芋片', tip: '진짜 스테이크 맛이 나서 맥주 안주로 최고!' },
+          { id: 'c-22', text: '양쯔간루', zh: '楊枝甘露', tip: '망고 맛이 진하고 젤리가 들어있어 식감도 좋음.' },
+          { id: 'c-23', text: '우하 (제로 탄산)', zh: 'OOHA 氣泡飲', tip: '0칼로리 무설탕 탄산! 복숭아/유자/레몬/리치(강추).' },
+          { id: 'c-24', text: '분해차', zh: '愛之味 分解茶', tip: '여주·우롱차 느낌! 기름진 음식 먹을 때 찰떡.' }
+        ]
+      },
+      {
+        id: 'shilin',
+        title: '🌙 스린야시장 먹거리',
+        items: [
+          { id: 'sl-1', text: '지파이', zh: '豪大大雞排', tip: '얼굴만 한 대만식 닭튀김! 스린 야시장 대표 인증 메뉴.' },
+          { id: 'sl-2', text: '왕자치즈감자', zh: '王子起士馬鈴薯', tip: '튀긴 감자에 햄·옥수수·달걀과 진한 치즈소스를 듬뿍!' },
+          { id: 'sl-3', text: '아휘면선 곱창국수', zh: '阿輝麵線', tip: '걸쭉한 면선에 곱창·굴을 넣은 음식. 고수 싫으면 빼달라고 하기!' },
+          { id: 'sl-4', text: '땅콩비빔면', zh: '好朋友涼麵', tip: '미쉐린 빕구르망 선정! 진한 땅콩·참깨 소스의 시원고소한 면.' },
+          { id: 'sl-5', text: '새송이버섯구이', zh: '士林 杏鮑菇', tip: '큼직한 새송이버섯을 구워 소금·후추·레몬 등으로 양념!' },
+          { id: 'sl-6', text: '오징어구이', zh: '士林 烤魷魚', tip: '신선한 통오징어에 매콤달콤한 특제 양념을 발라 숯불에 구움.' },
+          { id: 'sl-7', text: '고구마볼 (디과치우)', zh: '地瓜球', tip: '고구마 반죽을 빚어 튀겨낸 바삭하고 쫀득한 인기 간식.' },
+          { id: 'sl-8', text: '후추빵 (후자오빙)', zh: '福州世祖胡椒餅', tip: '겉은 바삭하고 속은 후추 양념 고기와 파즙이 가득!' },
+          { id: 'sl-9', text: '철판 스테이크', zh: '士林 鐵板牛排', tip: '뜨거운 철판 위 고기, 파스타 면, 계란프라이에 소스를 부어 먹음.' },
+          { id: 'sl-10', text: '치즈 가리비', zh: '起司扇貝', tip: '가리비 위에 옥수수, 소스, 모짜렐라 치즈를 얹어 토치로 구움.' },
+          { id: 'sl-11', text: '생전포 (군만두)', zh: '上海生煎包', tip: '바닥은 바삭하고 윗면은 폭신! 한입 베어 물면 육즙 가득.' },
+          { id: 'sl-12', text: '망고빙수 또는 또우화', zh: '辛發亭 芒果冰 豆花', tip: '야시장 투어 마지막에 먹기 좋은 디저트! 스린에서는 싱파팅 빙수와 스린보 또우화가 인기.' }
+        ]
+      },
+      {
+        id: 'ningxia',
+        title: '🏮 닝샤 야시장 먹거리',
+        items: [
+          { id: 'nx-1', text: '고구마볼 (디과치우)', zh: '寧夏夜市 地瓜球', tip: '고구마 으깬 것과 타피오카 전분을 섞어 만든 반죽을 기름에 튀겨낸 인기 길거리 간식.' },
+          { id: 'nx-2', text: '타로볼 (류위즈 추천)', zh: '劉芋仔 蛋黃芋餅', tip: '기본 타로볼 외에 노른자와 고기 소스가 들어간 노른자 타로볼이 인기! 단짠 조합, 미슐랭 선정 류위즈가 대표점.' },
+          { id: 'nx-3', text: '굴전 (위엔환벤 추천)', zh: '圓環邊蚵仔煎', tip: '신선한 굴, 전분물, 계란, 채소를 함께 부쳐 달콤새콤한 소스를 부어 먹는 대만 전통 간식. 미슐랭 선정 위엔환벤 대표.' },
+          { id: 'nx-4', text: '구운 모찌 & 모찌빙수 (림진차오)', zh: '林振櫂燒麻糬', tip: '뜨거운 설탕물에 삶아낸 쫀득한 떡에 고소한 땅콩가루나 검은 참깨를 듬뿍 묻혀 먹는 디저트!' },
+          { id: 'nx-5', text: '우유튀김', zh: '炸鮮奶', tip: '겉은 바삭하고 속은 커스터드처럼 부드럽고 달콤한 액체/푸딩 식감이 특징인 이색 간식.' },
+          { id: 'nx-6', text: '소고기 큐브스테이크', zh: '火焰骰子牛', tip: '노점에서 바로 구워주는 한입 크기 큐브스테이크! 잡내 없고 부드러워 맥주·음료랑 잘 어울려요.' },
+          { id: 'nx-7', text: '오징어 튀김 (오이·무 속)', zh: '寧夏夜市 炸魷魚', tip: '통오징어 몸통 속에 오이와 무를 채워 넣고 바삭하게 튀겨낸 이색 먹거리.' },
+          { id: 'nx-8', text: '대왕 오징어 튀김', zh: '酥炸大魷魚', tip: '통통한 대왕오징어를 통으로 바삭하게 튀겨 특제 소스와 마요네즈, 후추 등을 뿌려 먹는 인기 간식.' },
+          { id: 'nx-9', text: '샹창 (대만식 소시지)', zh: '台灣香腸', tip: '숯불에 구워 나오는 달달하고 짭조름한 맛! 대만식 전통 수제 소시지.' },
+          { id: 'nx-10', text: '지파이', zh: '豪大大雞排', tip: '얼굴만 한 대만식 닭튀김! 대만 야시장 대표 인증 메뉴.' },
+          { id: 'nx-11', text: '군만두 (생전바오)', zh: '鍾家原上海生煎包', tip: '바삭하게 구워낸 피와 풍부한 육즙이 특징! 미슐랭 가이드에도 소개된 종가 원상하이 생전바오 추천.' },
+          { id: 'nx-12', text: '과일주스', zh: '寧夏夜市 現打果汁', tip: '느끼함을 덜어줄 생과일 주스! 수박, 망고, 코코넛 등 저렴한 가격으로 맛볼 수 있음.' }
+        ]
+      }
+    ];
+
+    // ==============================
+    // 2. STATE & PERSISTENCE
+    // ==============================
+    let state = {
+      activeTab: 'timeline',
+      selectedDay: 1,
+      mapDay: 0, // 0 = all
+      mapCat: 'all',
+      completedItems: {},
+      memos: {},
+      checkedIds: {},
+      deletedIds: {},
+      customItems: {} // catId -> [{id, text, isCustom:true}]
+    };
+
+    let activeDetailItemId = null;
+    let leafletMap = null;
+    let mapLayerGroup = null;
+    let mapMarkersById = {};
+    let userLocationLayer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {
+        console.warn('localStorage load failed:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('localStorage save failed:', e);
+      }
+    }
+
+    // ==============================
+    // 3. HELPERS (TOAST & COPY)
+    // ==============================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      msgEl.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function copyText(text, successMsg = '복사되었습니다!') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('복사에 실패했습니다.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // ==============================
+    // 4. REAL-TIME WEATHER (OPEN-METEO)
+    // ==============================
+    async function loadWeather() {
+      const badge = document.getElementById('weather-badge');
+      try {
+        const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=25.0330&longitude=121.5654&current_weather=true&daily=sunset&timezone=Asia%2FTaipei');
+        if (!res.ok) return;
+        const data = await res.json();
+        const temp = Math.round(data.current_weather.temperature);
+        const code = data.current_weather.weathercode;
+        const sunsetRaw = data.daily?.sunset?.[0] || '';
+        const sunset = sunsetRaw ? sunsetRaw.split('T')[1].slice(0, 5) : '17:20';
+        const icon = code === 0 ? '☀️' : code <= 3 ? '⛅' : code >= 51 ? '🌧️' : '☁️';
+        badge.textContent = `${icon} 타이베이 ${temp}°C · 일몰 ${sunset}`;
+      } catch (e) {
+        // Fallback already rendered in HTML
+      }
+    }
+
+    // ==============================
+    // 5. TAB SWITCHING
+    // ==============================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      saveState();
+
+      ['timeline', 'map', 'checklist', 'info'].forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        if (sec) sec.classList.toggle('hidden', t !== tab);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('text-teal-600', active);
+        btn.classList.toggle('bg-teal-50', active);
+        btn.classList.toggle('text-slate-500', !active);
+      });
+
+      if (tab === 'map') {
+        initOrUpdateMap();
+        setTimeout(() => { if (leafletMap) leafletMap.invalidateSize(); }, 150);
+      } else if (tab === 'checklist') {
+        renderChecklist();
+      } else if (tab === 'timeline') {
+        renderTimeline();
+      }
+    }
+
+    // ==============================
+    // 6. TIMELINE RENDERING
+    // ==============================
+    function selectDay(day) {
+      state.selectedDay = day;
+      saveState();
+      renderTimeline();
+    }
+
+    function toggleComplete(itemId) {
+      state.completedItems[itemId] = !state.completedItems[itemId];
+      saveState();
+      renderTimeline();
+    }
+
+    function renderTimeline() {
+      const pillsEl = document.getElementById('day-pills');
+      pillsEl.innerHTML = TRIP_DAYS.map(d => {
+        const active = d.day === state.selectedDay;
+        return `
+          <button onclick="selectDay(${d.day})" class="shrink-0 px-3.5 py-2 rounded-2xl text-center transition border ${active ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+            <div class="text-xs font-extrabold">${d.label}</div>
+            <div class="text-[10px] ${active ? 'text-white/80' : 'text-slate-400'}">${d.date}</div>
+          </button>
+        `;
+      }).join('');
+
+      const dayObj = TRIP_DAYS.find(d => d.day === state.selectedDay) || TRIP_DAYS[0];
+      const summaryEl = document.getElementById('day-summary-card');
+      summaryEl.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="text-xs font-extrabold text-teal-600">${dayObj.label} · ${dayObj.date}</div>
+            <h2 class="text-base font-extrabold text-slate-900 mt-0.5">${dayObj.theme}</h2>
+          </div>
+        </div>
+        <div class="mt-2.5 flex flex-wrap items-center gap-1.5 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">
+          <span class="text-[11px] font-bold text-slate-600">💰 1인 예상 총액:</span>
+          <span class="text-xs font-extrabold text-slate-900">${formatPrice(dayObj.totalBudget)}</span>
+          <span class="text-[10px] text-slate-500 w-full">${dayObj.budgetNote}</span>
+        </div>
+      `;
+
+      const listEl = document.getElementById('timeline-list');
+      listEl.innerHTML = dayObj.items.map(item => {
+        const done = !!state.completedItems[item.id];
+        const hasMemo = !!(state.memos[item.id] && state.memos[item.id].trim());
+        const hasBooking = !!(item.bookingLinks && item.bookingLinks.length);
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border ${done ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-100'} space-y-2.5 transition">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700">${item.time}</span>
+                  ${hasBooking ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-orange-50 text-orange-600">🔗 예약</span>` : ''}
+                  ${hasMemo ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700">📝 메모 있음</span>` : ''}
+                </div>
+                <h3 class="text-sm font-extrabold text-slate-900 mt-1.5 leading-snug ${done ? 'line-through text-slate-400' : ''}">${item.title}</h3>
+              </div>
+              <button onclick="toggleComplete('${item.id}')" class="w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0 transition ${done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 text-transparent hover:border-teal-500'}" aria-label="완료 체크">
+                ✓
+              </button>
+            </div>
+
+            <div class="space-y-1 text-xs text-slate-600">
+              ${item.transport ? `<p>🚇 <strong>이동:</strong> ${item.transport}</p>` : ''}
+              ${item.food ? `<p>🍴 <strong>먹거리:</strong> ${item.food}</p>` : ''}
+              ${item.cost ? `<p>💵 <strong>비용:</strong> ${formatPrice(item.cost)}</p>` : ''}
+            </div>
+
+            ${hasMemo ? `<div class="bg-amber-50/70 border border-amber-100 rounded-xl px-3 py-1.5 text-[11px] text-amber-900 truncate">📝 ${state.memos[item.id]}</div>` : ''}
+
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <button onclick="openDetailModal('${item.id}')" class="flex-1 py-2 px-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 text-[11px] font-bold transition whitespace-nowrap">
+                📋 세부사항 · 메모
+              </button>
+              <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.query || item.title)}" target="_blank" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition whitespace-nowrap">
+                🗺️ 지도
+              </a>
+              ${item.copyAddress ? `
+                <button onclick="copyText('${item.copyAddress.replace(/'/g, "\\'")}', 'Uber 주소가 복사되었습니다!')" class="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition whitespace-nowrap">
+                  🚗 Uber 복사
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==============================
+    // 7. DETAIL & MEMO MODAL
+    // ==============================
+    function findTimelineItem(itemId) {
+      for (const d of TRIP_DAYS) {
+        const found = d.items.find(i => i.id === itemId);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function openDetailModal(itemId) {
+      const item = findTimelineItem(itemId);
+      if (!item) return;
+      activeDetailItemId = itemId;
+
+      document.getElementById('detail-modal-time').textContent = item.time;
+      document.getElementById('detail-modal-title').textContent = item.title;
+
+      const body = document.getElementById('detail-modal-body');
+      const detailsHtml = (item.details && item.details.length)
+        ? item.details.map(d => `<div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100 leading-relaxed">${formatPrice(d)}</div>`).join('')
+        : `<p class="text-slate-400">등록된 추가 세부 코스가 없습니다.</p>`;
+      body.innerHTML = detailsHtml;
+
+      const bookingEl = document.getElementById('detail-modal-booking');
+      if (item.bookingLinks && item.bookingLinks.length) {
+        bookingEl.classList.remove('hidden');
+        bookingEl.innerHTML = `
+          <div class="text-xs font-bold text-slate-800">🔗 온라인 예약 · 확인 링크</div>
+          <div class="flex flex-col gap-1.5">
+            ${item.bookingLinks.map(b => `
+              <a href="${b.url}" target="_blank" class="py-2 px-3 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-bold flex items-center justify-between transition">
+                <span>${b.label}</span>
+                <span>↗</span>
+              </a>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        bookingEl.classList.add('hidden');
+        bookingEl.innerHTML = '';
+      }
+
+      document.getElementById('detail-memo-input').value = state.memos[itemId] || '';
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+      activeDetailItemId = null;
+    }
+
+    function saveDetailMemo() {
+      if (!activeDetailItemId) return;
+      const val = document.getElementById('detail-memo-input').value.trim();
+      if (val) {
+        state.memos[activeDetailItemId] = val;
+      } else {
+        delete state.memos[activeDetailItemId];
+      }
+      saveState();
+      renderTimeline();
+      closeDetailModal();
+      showToast('메모가 저장되었습니다!');
+    }
+
+    // ==============================
+    // 8. MAP TAB (LEAFLET + ESRI)
+    // ==============================
+    const CAT_META = {
+      all: { label: '전체', color: '#0f766e', icon: '📍' },
+      sight: { label: '🏛️ 관광지', color: '#3b82f6', icon: '🏛️' },
+      food: { label: '🍜 음식점', color: '#f97316', icon: '🍜' },
+      dessert: { label: '🍧 디저트·카페', color: '#ec4899', icon: '🍧' },
+      stay: { label: '🛍️ 쇼핑·숙소', color: '#059669', icon: '🏨' }
+    };
+
+    function setMapDay(d) { state.mapDay = d; saveState(); initOrUpdateMap(); }
+    function setMapCat(c) { state.mapCat = c; saveState(); initOrUpdateMap(); }
+
+    function initOrUpdateMap() {
+      // Day Pills
+      const dayEl = document.getElementById('map-day-pills');
+      dayEl.innerHTML = [0, 1, 2, 3, 4, 5].map(d => {
+        const active = state.mapDay === d;
+        return `<button onclick="setMapDay(${d})" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'}">${d === 0 ? '전체' : d + '일차'}</button>`;
+      }).join('');
+
+      // Category Pills
+      const catEl = document.getElementById('map-cat-pills');
+      catEl.innerHTML = ['all', 'sight', 'food', 'dessert', 'stay'].map(c => {
+        const active = state.mapCat === c;
+        return `<button onclick="setMapCat('${c}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition ${active ? 'bg-teal-600 text-white border-teal-600' : 'bg-white text-slate-600 border-slate-200'}">${CAT_META[c].label}</button>`;
+      }).join('');
+
+      // Init Leaflet once with Esri World Street Map
+      if (!leafletMap) {
+        leafletMap = L.map('leaflet-map').setView([25.055, 121.525], 12);
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 18,
+          attribution: 'Tiles &copy; Esri'
+        }).addTo(leafletMap);
+        mapLayerGroup = L.layerGroup().addTo(leafletMap);
+      }
+
+      mapLayerGroup.clearLayers();
+      mapMarkersById = {};
+
+      const filtered = MAP_PLACES.filter(p => {
+        const matchDay = state.mapDay === 0 || p.day === state.mapDay;
+        const matchCat = state.mapCat === 'all' || p.category === state.mapCat;
+        return matchDay && matchCat;
+      });
+
+      const coords = [];
+      filtered.forEach(p => {
+        const meta = CAT_META[p.category] || CAT_META.sight;
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="custom-marker" style="width:30px;height:30px;background:${meta.color};">${meta.icon}</div>`,
+          iconSize: [30, 30],
+          iconAnchor: [15, 15]
+        });
+        const marker = L.marker([p.lat, p.lng], { icon })
+          .bindPopup(`
+            <div style="font-size:12px;line-height:1.4;">
+              <div style="font-weight:800;margin-bottom:2px;">${p.day === 0 ? '숙소' : p.day === -1 ? '추천' : p.day + '일차'} · ${p.name}</div>
+              <div style="color:#475569;">${p.desc}</div>
+              <div style="color:#0f766e;font-weight:700;margin-top:2px;">${formatPrice(p.cost)}</div>
+              ${p.url ? `<a href="${p.url}" target="_blank" style="display:inline-block;margin-top:4px;color:#2563eb;font-weight:700;text-decoration:underline;">구글 맵 열기 ↗</a>` : ''}
+            </div>
+          `);
+        marker.addTo(mapLayerGroup);
+        mapMarkersById[p.id] = marker;
+        coords.push([p.lat, p.lng]);
+      });
+
+      // Route Polyline for specific day (include hotel start & return for all days 1-5)
+      const routeWrap = document.getElementById('map-route-btn-wrap');
+      if (state.mapDay >= 1 && state.mapDay <= 5 && state.mapCat === 'all') {
+        const hotel = MAP_PLACES.find(p => p.id === 'p-hotel');
+        if (hotel && coords.length >= 1) {
+          const dayCoords = [[hotel.lat, hotel.lng], ...coords, [hotel.lat, hotel.lng]];
+          const hotelIcon = L.divIcon({
+            className: '',
+            html: `<div class="custom-marker" style="width:30px;height:30px;background:${CAT_META.stay.color};">${CAT_META.stay.icon}</div>`,
+            iconSize: [30, 30],
+            iconAnchor: [15, 15]
+          });
+          L.marker([hotel.lat, hotel.lng], { icon: hotelIcon })
+            .bindPopup(`<div style="font-size:12px;line-height:1.4;"><div style="font-weight:800;margin-bottom:2px;">출발 · 복귀 · ${hotel.name}</div><div style="color:#475569;">${hotel.desc}</div></div>`)
+            .addTo(mapLayerGroup);
+          L.polyline(dayCoords, { color: '#0f766e', weight: 3.5, dashArray: '6,8', opacity: 0.85 }).addTo(mapLayerGroup);
+          const origin = `${hotel.lat},${hotel.lng}`;
+          const dest = `${hotel.lat},${hotel.lng}`;
+          const waypoints = coords.map(c => `${c[0]},${c[1]}`).join('|');
+          const gUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&waypoints=${waypoints}`;
+          routeWrap.innerHTML = `<a href="${gUrl}" target="_blank" class="block w-full text-center py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition">🧭 구글 맵에서 ${state.mapDay}일차 전체 이동 경로 열기</a>`;
+          leafletMap.fitBounds(L.latLngBounds(dayCoords), { padding: [32, 32], maxZoom: 14 });
+        }
+      } else if (state.mapDay > 0 && coords.length >= 2) {
+        L.polyline(coords, { color: '#0f766e', weight: 3.5, dashArray: '6,8', opacity: 0.85 }).addTo(mapLayerGroup);
+        const origin = `${coords[0][0]},${coords[0][1]}`;
+        const dest = `${coords[coords.length - 1][0]},${coords[coords.length - 1][1]}`;
+        const waypoints = coords.slice(1, -1).map(c => `${c[0]},${c[1]}`).join('|');
+        const gUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}${waypoints ? `&waypoints=${waypoints}` : ''}`;
+        routeWrap.innerHTML = `<a href="${gUrl}" target="_blank" class="block w-full text-center py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition">🧭 구글 맵에서 ${state.mapDay}일차 전체 이동 경로 열기</a>`;
+      } else {
+        routeWrap.innerHTML = '';
+      }
+
+      if (coords.length > 0 && !(state.mapDay >= 1 && state.mapDay <= 5 && state.mapCat === 'all')) {
+        leafletMap.fitBounds(L.latLngBounds(coords), { padding: [32, 32], maxZoom: 14 });
+      }
+
+      document.getElementById('map-place-count').textContent = `${filtered.length}곳`;
+      const listEl = document.getElementById('map-place-list');
+      listEl.innerHTML = filtered.map(p => `
+        <div class="bg-white rounded-2xl p-3 border border-slate-100 shadow-sm flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[10px] font-bold text-slate-400">${p.day === 0 ? '숙소' : p.day === -1 ? '추천 맛집' : p.day + '일차'}</div>
+            <div class="text-xs font-extrabold text-slate-900 truncate">${p.name}</div>
+            <div class="text-[11px] text-slate-500 truncate">${p.desc} · ${formatPrice(p.cost)}</div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            ${p.url ? `<a href="${p.url}" target="_blank" class="px-2 py-1.5 rounded-xl bg-blue-50 text-blue-600 text-[11px] font-bold" aria-label="구글 맵 열기">🗺️</a>` : ''}
+            <button onclick="focusMapMarker('${p.id}')" class="px-2.5 py-1.5 rounded-xl bg-teal-50 text-teal-700 text-[11px] font-bold">🎯 보기</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function focusMapMarker(id) {
+      const m = mapMarkersById[id];
+      if (!m || !leafletMap) return;
+      leafletMap.setView(m.getLatLng(), 15, { animate: true });
+      m.openPopup();
+    }
+
+    function locateUser() {
+      if (!leafletMap) return;
+      if (!navigator.geolocation) {
+        showToast('이 브라우저에서는 위치 정보를 지원하지 않습니다.');
+        return;
+      }
+      showToast('현재 위치를 찾는 중...');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude, accuracy } = pos.coords;
+          const latlng = [latitude, longitude];
+          if (userLocationLayer) {
+            leafletMap.removeLayer(userLocationLayer);
+          }
+          userLocationLayer = L.layerGroup([
+            L.circle(latlng, {
+              radius: Math.min(accuracy || 50, 300),
+              color: '#2563eb',
+              fillColor: '#3b82f6',
+              fillOpacity: 0.15,
+              weight: 1.5
+            }),
+            L.circleMarker(latlng, {
+              radius: 7,
+              color: '#ffffff',
+              weight: 2.5,
+              fillColor: '#2563eb',
+              fillOpacity: 1
+            }).bindPopup('<div style="font-size:12px;font-weight:700;color:#1e3a8a;">📍 현재 내 위치</div>')
+          ]).addTo(leafletMap);
+          leafletMap.setView(latlng, 15, { animate: true });
+          showToast('현재 위치로 이동했습니다!');
+        },
+        () => {
+          showToast('위치 권한이 차단되었거나 확인할 수 없습니다.');
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    // ==============================
+    // 9. CHECKLIST TAB & PHOTO MODAL
+    // ==============================
+    function toggleCheckItem(id) {
+      state.checkedIds[id] = !state.checkedIds[id];
+      saveState();
+      renderChecklist();
+    }
+
+    function deleteCheckItem(id) {
+      state.deletedIds[id] = true;
+      delete state.checkedIds[id];
+      // Also remove from customItems if present
+      Object.keys(state.customItems).forEach(catId => {
+        state.customItems[catId] = (state.customItems[catId] || []).filter(i => i.id !== id);
+      });
+      saveState();
+      renderChecklist();
+      showToast('항목이 삭제되었습니다');
+    }
+
+    function addCustomItem(catId) {
+      const input = document.getElementById(`add-input-${catId}`);
+      if (!input) return;
+      const val = input.value.trim();
+      if (!val) return;
+      if (!state.customItems[catId]) state.customItems[catId] = [];
+      state.customItems[catId].push({ id: `cust-${Date.now()}`, text: val, isCustom: true });
+      input.value = '';
+      saveState();
+      renderChecklist();
+      showToast('항목이 추가되었습니다!');
+    }
+
+    function resetChecklist() {
+      state.checkedIds = {};
+      state.deletedIds = {};
+      state.customItems = {};
+      saveState();
+      renderChecklist();
+      showToast('체크리스트가 기본값으로 복원되었습니다.');
+    }
+
+    function openPhotoModal(catId, itemId) {
+      const cat = DEFAULT_CHECKLIST.find(c => c.id === catId);
+      if (!cat) return;
+      const it = cat.items.find(i => i.id === itemId);
+      if (!it) return;
+
+      document.getElementById('photo-modal-cat').textContent = cat.title;
+      document.getElementById('photo-modal-title').textContent = it.text;
+      document.getElementById('photo-modal-zh').textContent = it.zh || it.text;
+      document.getElementById('photo-modal-tip').textContent = it.tip || '현지에서 이름을 보여주거나 사진 검색으로 확인해 보세요!';
+
+      document.getElementById('photo-modal-copy-btn').onclick = () => copyText(it.zh || it.text, '대만어 이름이 복사되었습니다!');
+      document.getElementById('photo-modal-search-btn').href = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(it.zh || it.text)}`;
+      document.getElementById('photo-modal').classList.remove('hidden');
+    }
+
+    function closePhotoModal() {
+      document.getElementById('photo-modal').classList.add('hidden');
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById('checklist-container');
+      let totalCount = 0;
+      let checkedCount = 0;
+
+      container.innerHTML = DEFAULT_CHECKLIST.map(cat => {
+        const merged = [...cat.items, ...(state.customItems[cat.id] || [])].filter(it => !state.deletedIds[it.id]);
+        const catChecked = merged.filter(it => state.checkedIds[it.id]).length;
+        totalCount += merged.length;
+        checkedCount += catChecked;
+        const pct = merged.length ? Math.round((catChecked / merged.length) * 100) : 0;
+
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">${cat.title}</h3>
+              <span class="text-[11px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full">${catChecked}/${merged.length} (${pct}%)</span>
+            </div>
+
+            <div class="space-y-1.5">
+              ${merged.map(it => {
+                const checked = !!state.checkedIds[it.id];
+                const hasPhotoModal = (cat.id === 'cvs' || cat.id === 'shilin' || cat.id === 'ningxia') && !it.isCustom;
+                return `
+                  <div class="flex items-center gap-2 py-1.5 px-2 rounded-xl hover:bg-slate-50 transition">
+                    <button onclick="toggleCheckItem('${it.id}')" class="w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 text-[11px] transition ${checked ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 text-transparent'}">✓</button>
+                    ${it.url ? `<a href="${it.url}" target="_blank" class="flex-1 text-xs leading-snug hover:underline ${checked ? 'line-through text-slate-400' : 'text-slate-800 font-medium'}">${it.text}</a>` : `<span onclick="toggleCheckItem('${it.id}')" class="flex-1 text-xs cursor-pointer leading-snug ${checked ? 'line-through text-slate-400' : 'text-slate-800 font-medium'}">${it.text}</span>`}
+                    ${it.url ? `<a href="${it.url}" target="_blank" class="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-bold shrink-0">🗺️ 지도</a>` : ''}
+                    ${hasPhotoModal ? `<button onclick="openPhotoModal('${cat.id}', '${it.id}')" class="px-2 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 text-[10px] font-bold shrink-0">📸 사진</button>` : ''}
+                    <button onclick="deleteCheckItem('${it.id}')" class="w-6 h-6 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 text-xs font-bold shrink-0" aria-label="삭제">✕</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Add Custom Item -->
+            <div class="flex gap-1.5 pt-2 border-t border-slate-100">
+              <input id="add-input-${cat.id}" type="text" placeholder="직접 항목 추가..." onkeypress="if(event.key==='Enter') addCustomItem('${cat.id}')" class="flex-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              <button onclick="addCustomItem('${cat.id}')" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold shrink-0">추가</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const overallPct = totalCount ? Math.round((checkedCount / totalCount) * 100) : 0;
+      document.getElementById('checklist-total-pct').textContent = `${overallPct}%`;
+      document.getElementById('checklist-total-bar').style.width = `${overallPct}%`;
+    }
+
+    // ==============================
+    // 10. INIT
+    // ==============================
+    window.onload = function () {
+      loadState();
+      renderTimeline();
+      renderChecklist();
+      switchTab(state.activeTab || 'timeline');
+      loadWeather();
+    };
+  </script>
+</body>
+</html>
